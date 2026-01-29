@@ -1,0 +1,10 @@
+aiohttp
+python-socketio
+python-dotenv
+openai>=1.0.0
+edge-tts
+funasr
+modelscope
+torchaudio
+pydub
+numpy
