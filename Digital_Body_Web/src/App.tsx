@@ -2,18 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import io, { Socket } from 'socket.io-client';
 import { ChatUI } from './components/ChatUI';
 import { GameScene } from './components/GameScene';
+import { AuthOverlay } from './components/AuthOverlay';
+import { Dashboard } from './components/Dashboard';
 import { useRecorder } from './hooks/useRecorder';
-import type { ChatMessage } from './types'; // <--- 新增这行引入
-
-// 扩展消息接口
-// export interface ChatMessage {
-//   role: 'user' | 'server';
-//   content: string;
-//   type?: 'text' | 'audio'; // 新增类型
-//   audioUrl?: string;       // 新增音频地址
-// }
+import type { ChatMessage } from './types';
 
 function App() {
+  // --- 基础状态 ---
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputValue, setInputValue] = useState('');
   const [socketConnected, setSocketConnected] = useState(false);
@@ -21,19 +16,52 @@ function App() {
   const [currentExpression, setCurrentExpression] = useState<string>('neutral');
   const [isThinking, setIsThinking] = useState(false);
 
+  // --- 用户系统状态 ---
+  const [user, setUser] = useState<{ name: string; persona: string } | null>(null);
+  const [authLoading, setAuthLoading] = useState(false);
+  const [showDashboard, setShowDashboard] = useState(false);
+
+  // --- Refs & Hooks ---
   const socketRef = useRef<Socket | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const { isRecording, startRecording, stopRecording } = useRecorder();
 
+  // 1. 初始化摄像头 (AR 背景)
+  useEffect(() => {
+    const startCamera = async () => {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+          video: { 
+            facingMode: 'user', 
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          }, 
+          audio: false 
+        });
+        
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+        }
+      } catch (err) {
+        console.error("❌ 无法启动摄像头:", err);
+      }
+    };
+    startCamera();
+  }, []);
+
+  // 2. Socket 连接与事件监听
   useEffect(() => {
     const socket = io('http://localhost:8000', { transports: ['websocket'] });
     socketRef.current = socket;
 
     socket.on('connect', () => {
-      console.log('✅ 大脑连接成功');
+      console.log('✅ 连接成功');
       setSocketConnected(true);
     });
+    
     socket.on('disconnect', () => setSocketConnected(false));
 
+    // --- 消息回复监听 ---
     socket.on('reply', (data: any) => {
       setIsThinking(false);
       
@@ -41,7 +69,6 @@ function App() {
         setCurrentExpression(data.content || data.name);
       } 
       else if (data.type === 'audio_stream' && data.audio) {
-        // 播放语音回复
         try {
           const byteCharacters = atob(data.audio);
           const byteNumbers = new Array(byteCharacters.length);
@@ -60,15 +87,7 @@ function App() {
         }
       } 
       else if (data.type === 'asr_result') {
-        // ASR 识别结果 (后端告诉我们它听到了什么)
-        // 我们可以选择显示或不显示，或者作为一个系统提示
-        // 这里简单处理：如果识别内容有效，且跟我们刚发的语音不冲突，可以显示
-        if (data.text) {
-           // 这里的处理看你喜好，通常微信不会显示识别出的文字，除非开启转文字
-           // 为了调试，我们先在控制台打印
-           console.log("后端识别结果:", data.text);
-           setIsThinking(true); 
-        }
+        // ASR 识别中间结果，暂时不操作
       }
       else {
         const text = data.text || data.payload;
@@ -76,8 +95,49 @@ function App() {
       }
     });
 
+    // --- 认证事件监听 ---
+    socket.on('register_response', (res: any) => {
+      setAuthLoading(false);
+      if (res.success) {
+        alert('🎉 创造成功！请登录唤醒TA。');
+      } else {
+        alert('❌ 注册失败: ' + res.message);
+      }
+    });
+
+    socket.on('login_response', (res: any) => {
+      setAuthLoading(false);
+      if (res.success) {
+        // 登录成功，保存用户信息
+        setUser({ 
+          name: res.ai_name, 
+          persona: res.ai_persona 
+        });
+      } else {
+        alert('❌ 登录失败: ' + (res.message || '未知错误'));
+      }
+    });
+
+    socket.on('profile_updated', () => {
+      console.log('资料已更新');
+    });
+
     return () => { socket.disconnect(); };
   }, []);
+
+  // --- 交互处理函数 ---
+
+  const handleLogin = (data: any) => {
+    if (!socketRef.current) return;
+    setAuthLoading(true);
+    socketRef.current.emit('login', data);
+  };
+
+  const handleRegister = (data: any) => {
+    if (!socketRef.current) return;
+    setAuthLoading(true);
+    socketRef.current.emit('register', data);
+  };
 
   const handleSend = () => {
     if (!inputValue.trim() || !socketRef.current) return;
@@ -95,36 +155,39 @@ function App() {
 
   const handleStopRecording = async () => {
     if (!isRecording) return;
-    
-    // 获取录音结果
     const result = await stopRecording();
     
     if (result && socketRef.current) {
-      const { base64, audioUrl } = result;
-      
-      console.log('📤 发送语音数据...');
-      
-      // 1. 立即上屏：显示语音消息气泡
       setMessages(prev => [...prev, { 
         role: 'user', 
         content: '语音消息', 
         type: 'audio', 
-        audioUrl: audioUrl 
+        audioUrl: result.audioUrl 
       }]);
-
-      // 2. 发送给后端
+      
       setIsThinking(true); 
       setCurrentExpression('neutral');
-      socketRef.current.emit('message', { 
-        type: 'audio', 
-        content: base64 
-      });
+      socketRef.current.emit('message', { type: 'audio', content: result.base64 });
     }
   };
 
   return (
-    <div style={{ width: '100vw', height: '100vh', position: 'relative' }}>
-      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 0 }}>
+    <div style={{ width: '100vw', height: '100vh', position: 'relative', overflow: 'hidden', background: '#000' }}>
+      
+      {/* 1. AR 背景层 */}
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        style={{
+          position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
+          objectFit: 'cover', zIndex: 0, transform: 'scaleX(-1)'
+        }}
+      />
+
+      {/* 2. 3D 场景层 */}
+      <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', zIndex: 1 }}>
         <GameScene 
           currentAudioUrl={currentAudioUrl}
           currentExpression={currentExpression}
@@ -132,17 +195,53 @@ function App() {
         />
       </div>
 
-      <ChatUI 
-        messages={messages}
-        inputValue={inputValue}
-        setInputValue={setInputValue}
-        handleSend={handleSend}
-        socketConnected={socketConnected}
-        isThinking={isThinking}
-        handleStartRecording={handleStartRecording}
-        handleStopRecording={handleStopRecording}
-        isRecording={isRecording}
-      />
+      {/* 3. UI 层 (根据登录状态切换) */}
+      {user ? (
+        <>
+          {/* 右上角设置按钮 */}
+          <button 
+            onClick={() => setShowDashboard(true)}
+            style={{
+              position: 'absolute', top: '20px', left: '60px', // 放在侧边栏左侧
+              zIndex: 50, background: 'rgba(255,255,255,0.8)', backdropFilter: 'blur(5px)',
+              border: 'none', borderRadius: '50%', width: '40px', height: '40px',
+              fontSize: '20px', cursor: 'pointer', boxShadow: '0 4px 10px rgba(0,0,0,0.1)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center'
+            }}
+            title="管理伴侣"
+          >
+            ⚙️
+          </button>
+
+          <ChatUI 
+            messages={messages}
+            inputValue={inputValue}
+            setInputValue={setInputValue}
+            handleSend={handleSend}
+            socketConnected={socketConnected}
+            isThinking={isThinking}
+            handleStartRecording={handleStartRecording}
+            handleStopRecording={handleStopRecording}
+            isRecording={isRecording}
+          />
+
+          {/* 管理面板弹窗 */}
+          {showDashboard && (
+            <Dashboard 
+              socket={socketRef.current}
+              currentName={user.name}
+              currentPersona={user.persona}
+              onClose={() => setShowDashboard(false)}
+            />
+          )}
+        </>
+      ) : (
+        <AuthOverlay 
+          onLogin={handleLogin}
+          onRegister={handleRegister}
+          isLoading={authLoading}
+        />
+      )}
     </div>
   );
 }

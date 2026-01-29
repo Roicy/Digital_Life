@@ -1,6 +1,6 @@
 import React, { Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows, Grid } from '@react-three/drei';
+import { OrbitControls, Environment, ContactShadows } from '@react-three/drei';
 import Avatar from './Avatar';
 
 interface GameSceneProps {
@@ -9,10 +9,9 @@ interface GameSceneProps {
   isThinking: boolean;
 }
 
-// 一个简单的加载占位符
 function Loader() {
   return (
-    <mesh visible position={[0, 0, 0]} rotation={[0, 0, 0]}>
+    <mesh visible position={[0, 0, 0]}>
       <sphereGeometry args={[1, 16, 16]} />
       <meshStandardMaterial color="hotpink" transparent opacity={0.5} wireframe />
     </mesh>
@@ -27,44 +26,36 @@ export const GameScene: React.FC<GameSceneProps> = ({
   return (
     <Canvas
       shadows
-      camera={{ position: [0, 1.4, 2], fov: 40 }} // 确保相机看着 1.4米高的地方（人脸位置）
-      style={{ background: '#e0e0e0' }} // 给背景一个颜色，确保不是画布透明了
+      camera={{ position: [0, 1.4, 2], fov: 40 }}
+      // --- 核心修改：背景设为透明 ---
+      // 移除 background: '#e0e0e0'，gl={{ alpha: true }} 是默认开启的
+      style={{ background: 'transparent' }} 
     >
-      {/* 1. 环境光设置 */}
       <ambientLight intensity={0.8} />
-      <directionalLight 
-        position={[5, 5, 5]} 
-        intensity={1.5} 
-        castShadow 
-      />
+      <directionalLight position={[5, 5, 5]} intensity={1.5} castShadow />
 
-      {/* 2. 辅助网格：如果你看到了网格但没看到人，说明 3D 引擎是好的，是模型没加载出来 */}
-      <Grid 
-        position={[0, 0, 0]} 
-        args={[10, 10]} 
-        cellSize={0.5} 
-        cellThickness={0.5} 
-        cellColor="#6f6f6f" 
-        sectionSize={3} 
-        sectionThickness={1} 
-        sectionColor="#9d4b4b" 
-        fadeDistance={30} 
-      />
+      {/* AR模式下，建议把 Grid (网格) 去掉，
+         因为它会挡住现实场景，显得很假。
+         我先注释掉它：
+         <Grid ... /> 
+      */}
 
-      {/* 3. 角色模型 */}
-      <Suspense fallback={<Loader />}> 
-        {/* 如果模型正在加载，会显示一个粉色线框球 */}
+      <Suspense fallback={<Loader />}>
         <Avatar 
           url="/avatar.vrm" 
           speakAudioUrl={currentAudioUrl} 
           expression={currentExpression}
           isThinking={isThinking} 
         />
-        <ContactShadows opacity={0.4} scale={10} blur={2} />
+        {/* 地面阴影稍微调淡一点，融合感更好 */}
+        <ContactShadows opacity={0.3} scale={10} blur={2.5} />
       </Suspense>
 
-      {/* 4. 控制器 */}
-      <OrbitControls target={[0, 1.3, 0]} /> {/* 旋转中心设在头部高度 */}
+      <OrbitControls target={[0, 1.3, 0]} enablePan={false} />
+      
+      {/* preset="apartment" 会提供环境反射，但不会绘制背景图 
+         (除非设置了 background={true}，这里不要设)
+      */}
       <Environment preset="apartment" />
     </Canvas>
   );
