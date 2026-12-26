@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="title">
+  <title id="title">小晴，戴着云朵水手帽的海鸥</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#77befd"/>
+      <stop offset="1" stop-color="#dbfaff"/>
+    </linearGradient>
+    <radialGradient id="white" cx=".42" cy=".32" r=".7">
+      <stop stop-color="#fff"/>
+      <stop offset=".66" stop-color="#f8fcff"/>
+      <stop offset="1" stop-color="#cbeaff"/>
+    </radialGradient>
+    <linearGradient id="scarf" x2=".18" y2="1">
+      <stop stop-color="#46a4ff"/>
+      <stop offset="1" stop-color="#1d58b8"/>
+    </linearGradient>
+    <linearGradient id="bill" x2="0" y2="1">
+      <stop stop-color="#ffdc60"/>
+      <stop offset="1" stop-color="#ffa41f"/>
+    </linearGradient>
+    <path id="rose" d="M0-15Q2-2 13 0 2 2 0 15-2 2-13 0-2-2 0-15Z" fill="#ffda50" stroke="#ffc238" stroke-width="1.5" stroke-linejoin="round"/>
+    <g id="eye">
+      <ellipse rx="14.4" ry="21.5" fill="#162c4e"/>
+      <ellipse cy="8" rx="11" ry="10.5" fill="#429bdb"/>
+      <ellipse cy="-3" rx="11.2" ry="14.2" fill="#0c203d"/>
+      <circle cx="-4.8" cy="-9" r="5.8" fill="white"/>
+      <circle cx="4.4" cy="8" r="2.6" fill="#e2fbff"/>
+    </g>
+  </defs>
+  <rect width="320" height="320" fill="url(#sky)"/>
+  <path fill="#f7fbff" opacity=".66" d="M0 100Q20 97 24 116 38 108 52 139H0M320 76Q292 75 290 98 270 101 268 120H320"/>
+  <use href="#rose" transform="translate(34 76) scale(.78)"/>
+  <use href="#rose" transform="translate(286 112) scale(.66)"/>
+  <g stroke="#2d5179" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#b8e1ff" d="M102 234Q53 235 16 317L99 326M218 234Q267 235 304 317L221 326"/>
+    <ellipse cx="160" cy="307" rx="81" ry="78" fill="url(#white)"/>
+    <path fill="url(#scarf)" d="m153 252-33 45q-4 10 11 7l30-30 27 30q18 3 11-10l-32-42Z"/>
+    <ellipse cx="160" cy="237" rx="85" ry="29" fill="url(#scarf)"/>
+    <path d="M80 241q69 35 160 0" stroke="#88d9ff" stroke-width="5" fill="none"/>
+    <circle cx="160" cy="260" r="20" fill="url(#bill)"/>
+    <circle cx="160" cy="260" r="15" fill="#1755a2" stroke="none"/>
+    <use href="#rose" transform="translate(160 260) scale(.79)"/>
+    <ellipse cx="160" cy="143" rx="119" ry="96" fill="url(#white)"/>
+    <g transform="rotate(-5 157 77)">
+      <path fill="url(#white)" d="M67 84C48 48 78 26 105 36 120-3 174-5 193 29 230 12 261 47 242 82Q164 100 67 84Z"/>
+      <path fill="#d5efff" stroke="none" d="M70 72Q94 73 100 49 117 69 146 50 169 63 194 43 211 63 245 53L240 80H71Z"/>
+      <path fill="url(#scarf)" d="M61 73Q157 56 247 73L245 91Q157 78 64 91Z"/>
+      <path fill="#194e9b" d="M76 89Q155 76 230 90C219 108 99 111 76 89Z"/>
+      <circle cx="155" cy="78" r="20" fill="#1b53a1"/>
+      <use href="#rose" transform="translate(155 78) scale(1.07)"/>
+    </g>
+    <path d="M104 118q10-6 20-3m72 0q11-3 20 3" stroke-width="4.2" fill="none"/>
+    <use href="#eye" transform="translate(114 146)" stroke="none"/>
+    <use href="#eye" transform="translate(206 146)" stroke="none"/>
+    <ellipse cx="87" cy="173" rx="16" ry="8" fill="#ffa0a5" stroke="none"/>
+    <ellipse cx="233" cy="173" rx="16" ry="8" fill="#ffa0a5" stroke="none"/>
+    <path d="M78 172h6m140 0h6" stroke="#ffd6d8" stroke-width="3"/>
+    <path d="M141 165Q159 193 179 165Z" fill="#ff9328" stroke="#b96926"/>
+    <path d="M138 164c3-17 39-17 44 0q-22 12-44 0Z" fill="url(#bill)" stroke="#cc7822"/>
+    <path d="M150 157q3-2 7-2" stroke="#fff6c6" stroke-width="3"/>
+  </g>
+</svg>
