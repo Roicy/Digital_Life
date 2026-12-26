@@ -196,7 +196,7 @@ export default function App() {
       </div>
     </header>
     <main>
-      <Stage key={compact ? 'compact' : 'standard'} compact={compact} name={name}
+      <Stage compact={compact} name={name}
         mood={user?.mood?.label || 'neutral'} thinking={thinking}
         speaking={voice.speaking} readLevel={voice.readLevel} report={report}/>
       <section className="workspace" aria-label={book ? '记忆库' : '对话'}>

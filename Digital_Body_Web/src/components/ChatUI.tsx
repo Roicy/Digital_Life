@@ -103,7 +103,7 @@ export function ChatUI(props: Props) {
     <div ref={thread} className="thread" role="log" aria-label="对话记录">
       {!messages.length && !pending && <Welcome name={name} choose={value => send('chat', value)} disabled={disabled}/>}
       {messages.map((m, i) => <article className={'line ' + m.role} key={i}>
-        {m.role === 'assistant' && <img className="portrait" src="/portrait.png" alt={name}/>}
+        {m.role === 'assistant' && <img className="portrait" src="/sky-friend.svg" alt={name}/>}
         <div className="message">
           {m.proactive && <small>主动问候</small>}
           <div className="bubble">{m.content}</div>
@@ -117,7 +117,7 @@ export function ChatUI(props: Props) {
       </article>)}
       {pending && (props.partial
         ? <article className="line assistant" aria-busy="true">
-          <img className="portrait" src="/portrait.png" alt={name}/>
+          <img className="portrait" src="/sky-friend.svg" alt={name}/>
           <div className="message"><div className="bubble stream">{props.partial}</div></div>
         </article>
         : <p className="thinking" role="status">{latest?.role === 'user' ? '正在想…' : '正在听…'}</p>)}

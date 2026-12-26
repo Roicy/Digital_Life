@@ -16,7 +16,7 @@ Rename-Item -LiteralPath "$dir/electron.exe" -NewName 'Digital Life.exe'
 New-Item -ItemType Directory -Path "$dir/resources/app","$bundle/web" -Force | Out-Null
 Copy-Item -LiteralPath "$root/desktop/main.cjs","$root/desktop/preload.cjs","$root/desktop/package.json" -Destination "$dir/resources/app"
 Copy-Item -LiteralPath "$root/release/brain/DigitalLifeServer.exe","$root/release/brain/_internal" -Destination $bundle -Recurse
-Copy-Item -LiteralPath "$web/index.html","$web/avatar.vrm","$web/portrait.png","$web/cloud.svg","$web/coast.svg" -Destination "$bundle/web"
+Copy-Item -LiteralPath "$web/index.html","$web/sky-friend.svg","$web/cloud.svg","$web/coast.svg" -Destination "$bundle/web"
 # Only the current build, even if old chunks survive a locked output directory.
 $manifest = Get-Content -LiteralPath "$web/.vite/manifest.json" -Encoding utf8 -Raw | ConvertFrom-Json
 New-Item -ItemType Directory -Path "$bundle/web/assets" -Force | Out-Null
@@ -29,8 +29,11 @@ foreach ($asset in ($files | Where-Object { $_ } | Sort-Object -Unique)) {
     if ($asset -notmatch '^assets/[A-Za-z0-9._-]+$') { throw 'Unexpected build asset name' }
     Copy-Item -LiteralPath "$web/$asset" -Destination "$bundle/web/assets"
 }
-Copy-Item -LiteralPath "$root/README.md" -Destination $dir
-$unsafe = Get-ChildItem -LiteralPath $dir -Force -File -Recurse | Where-Object Name -Match '^\.env|\.sqlite.*$|\.db$|\.key$'
+Copy-Item -LiteralPath "$root/README.md","$root/LICENSE" -Destination $dir
+& "$root/.venv/Scripts/python.exe" -I -B -X utf8 "$PSScriptRoot/third-party/notices.py"
+if ($LASTEXITCODE -ne 0) { throw 'Third-party notices generation failed' }
+Copy-Item -LiteralPath "$root/release/THIRD-PARTY-NOTICES.txt" -Destination $dir
+$unsafe = Get-ChildItem -LiteralPath $dir -Force -File -Recurse | Where-Object Name -Match '^\.env|\.sqlite.*$|\.db$|\.key$|\.vrm$|^portrait\.png$'
 if ($unsafe) { throw 'Unexpected data or settings in bundle' }
 $zip = "$root/release/Digital-Life-$ver-windows-x64.zip"
 Compress-Archive -Path "$dir/*" -DestinationPath $zip -CompressionLevel Optimal -Force

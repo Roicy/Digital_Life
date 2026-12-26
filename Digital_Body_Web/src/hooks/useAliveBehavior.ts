@@ -36,8 +36,10 @@ export function useAliveBehavior(vrm: VRM, expression: string, speaking: boolean
     blink.current -= delta
     if (blink.current < -.12) blink.current = 2.8 + Math.random() * 3
     const face = vrm.expressionManager
-    face?.setValue('blink', blink.current < 0 && !reduced ? 1 : 0)
-    face?.setValue('aa', speaking && !reduced ? (readLevel() ?? .22 + .17 * Math.sin(t * 23)) : 0)
+    if (face?.getExpression('blink')) face.setValue('blink', blink.current < 0 && !reduced ? 1 : 0)
+    if (face?.getExpression('aa')) {
+      face.setValue('aa', speaking && !reduced ? (readLevel() ?? .22 + .17 * Math.sin(t * 23)) : 0)
+    }
     vrm.update(delta)
   })
 }

@@ -49,3 +49,5 @@ data/
 .env.*
 !.env.example
 release/
+*.vrm
+Digital_Body_Web/public/portrait.png
