@@ -1,172 +1,61 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react'
+import { modes, type AuthData, type Mode, type Profile, type ProfileData } from '../types'
 
-interface DashboardProps {
-  socket: any;
-  currentName: string;
-  currentPersona: string;
-  onClose: () => void;
+const defaults = {
+  ai_name: '小晴', ai_persona: '你是小晴，一个温柔、好奇的数字伙伴。用自然、简短的中文和我交流，记得我们聊过的事。',
 }
 
-interface Memory {
-  id: number;
-  content: string;
+function Persona({ profile = defaults }: { profile?: typeof defaults }) {
+  return <>
+    <label>伙伴昵称<input required maxLength={32} name="ai_name" defaultValue={profile.ai_name}/></label>
+    <label>性格设定<textarea required rows={3} maxLength={1500} name="ai_persona" defaultValue={profile.ai_persona}/></label>
+  </>
 }
 
-export const Dashboard: React.FC<DashboardProps> = ({ socket, currentName, currentPersona, onClose }) => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'memory'>('profile');
-  
-  // Profile State
-  const [name, setName] = useState(currentName);
-  const [persona, setPersona] = useState(currentPersona);
+function Auth({ registering, toggle, send, disabled }: {
+  registering: boolean, toggle: () => void, send: (data: AuthData) => void, disabled: boolean,
+}) {
+  return <form onSubmit={event => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    send({ username: String(data.get('username')).trim(), password: String(data.get('password')),
+      ...(registering && { ai_name: String(data.get('ai_name')).trim(), ai_persona: String(data.get('ai_persona')).trim() }) })
+  }}>
+    <p className="hint">登录后可长期保存对话和记忆。访客内容不会转入账号。</p>
+    <label>用户名<input required name="username" maxLength={32} autoComplete="username" placeholder="输入用户名"/></label>
+    <label>密码<input required name="password" type="password" minLength={6} maxLength={128}
+      autoComplete={registering ? 'new-password' : 'current-password'} placeholder="至少 6 个字符"/></label>
+    {registering && <Persona/>}
+    <button className="primary" disabled={disabled}>{registering ? '注册' : '登录'}</button>
+    <button type="button" className="link" disabled={disabled} onClick={toggle}>
+      {registering ? '已有账号，去登录' : '还没有账号？去注册'}
+    </button>
+  </form>
+}
 
-  // Memory State
-  const [memories, setMemories] = useState<Memory[]>([]);
-  const [newMemory, setNewMemory] = useState('');
+export function Dashboard({ user, send, disabled, logout, login }: {
+  user: Profile, send: (data: ProfileData) => void, disabled: boolean, logout: () => void, login: () => void,
+}) {
+  const [mode, select] = useState(user.mode)
+  return <form onSubmit={event => {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    send({ ai_name: String(data.get('ai_name')).trim(), ai_persona: String(data.get('ai_persona')).trim(), mode })
+  }}>
+    <Persona profile={user}/>
+    <label>对话模式<select value={mode} onChange={e => select(e.target.value as Mode)}>
+      {(Object.keys(modes) as Mode[]).map(key => <option key={key} value={key} disabled={!user.modes.includes(key)}>
+        {modes[key]}{user.modes.includes(key) ? '' : user.guest ? '（需登录）' : '（未配置）'}
+      </option>)}
+    </select></label>
+    <p className="hint">{mode === 'cloud' ? '对话、相关记忆和人格设定会发送到配置的云服务。'
+      : mode === 'local' ? '已选择本地模型。请确认本地推理服务正在运行。'
+      : '离线模式根据已有记忆回答，不调用大模型。性格设定在启用模型后生效。'}</p>
+    <button disabled={disabled} className="primary">保存设置</button>
+    <button type="button" className="link" disabled={disabled} onClick={user.guest ? login : logout}>
+      {user.guest ? '登录或注册' : '退出登录'}
+    </button>
+  </form>
+}
 
-  // 初始化加载记忆
-  useEffect(() => {
-    socket.emit('get_memories');
-    
-    socket.on('memories_data', (data: Memory[]) => {
-      setMemories(data);
-    });
-
-    socket.on('profile_updated', () => {
-      alert('✅ 资料已更新，TA的性格已经改变！');
-    });
-
-    return () => {
-      socket.off('memories_data');
-      socket.off('profile_updated');
-    };
-  }, [socket]);
-
-  const handleSaveProfile = () => {
-    socket.emit('update_profile', { ai_name: name, ai_persona: persona });
-  };
-
-  const handleAddMemory = () => {
-    if (!newMemory.trim()) return;
-    socket.emit('add_memory', { content: newMemory });
-    setNewMemory('');
-  };
-
-  const handleDeleteMemory = (id: number) => {
-    socket.emit('delete_memory', { id });
-  };
-
-  return (
-    <div style={{
-      position: 'absolute', top: 0, left: 0, width: '100%', height: '100%',
-      background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(10px)',
-      zIndex: 200, display: 'flex', justifyContent: 'center', alignItems: 'center'
-    }}>
-      <div style={{
-        width: '600px', height: '500px', background: 'rgba(255,255,255,0.95)',
-        borderRadius: '24px', padding: '30px', display: 'flex', flexDirection: 'column',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.4)', position: 'relative'
-      }}>
-        {/* 关闭按钮 */}
-        <button onClick={onClose} style={{
-          position: 'absolute', top: '20px', right: '20px', background: 'none',
-          border: 'none', fontSize: '24px', cursor: 'pointer', color: '#666'
-        }}>×</button>
-
-        <h2 style={{ marginTop: 0, marginBottom: '20px', color: '#333' }}>🔧 伴侣控制台</h2>
-
-        {/* Tabs */}
-        <div style={{ display: 'flex', gap: '20px', marginBottom: '20px', borderBottom: '1px solid #eee' }}>
-          <button 
-            onClick={() => setActiveTab('profile')}
-            style={{ 
-              padding: '10px', background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: '16px', fontWeight: 'bold', 
-              color: activeTab === 'profile' ? '#007AFF' : '#999',
-              borderBottom: activeTab === 'profile' ? '2px solid #007AFF' : 'none'
-            }}
-          >
-            👤 基础设定
-          </button>
-          <button 
-            onClick={() => setActiveTab('memory')}
-            style={{ 
-              padding: '10px', background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: '16px', fontWeight: 'bold', 
-              color: activeTab === 'memory' ? '#007AFF' : '#999',
-              borderBottom: activeTab === 'memory' ? '2px solid #007AFF' : 'none'
-            }}
-          >
-            🧠 记忆植入
-          </button>
-        </div>
-
-        {/* 内容区 */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-          
-          {/* --- 档案设置 --- */}
-          {activeTab === 'profile' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
-              <div>
-                <label style={{ display: 'block', marginBottom: '5px', color: '#666', fontSize: '14px' }}>AI 昵称</label>
-                <input 
-                  value={name} onChange={e => setName(e.target.value)}
-                  style={inputStyle} 
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', marginBottom: '5px', color: '#666', fontSize: '14px' }}>性格设定 (System Prompt)</label>
-                <textarea 
-                  value={persona} onChange={e => setPersona(e.target.value)}
-                  style={{ ...inputStyle, height: '150px', resize: 'none' }} 
-                  placeholder="例如：你是一个傲娇的猫娘..."
-                />
-              </div>
-              <button onClick={handleSaveProfile} style={btnStyle}>保存修改</button>
-            </div>
-          )}
-
-          {/* --- 记忆管理 --- */}
-          {activeTab === 'memory' && (
-            <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-              <div style={{ display: 'flex', gap: '10px', marginBottom: '15px' }}>
-                <input 
-                  value={newMemory} onChange={e => setNewMemory(e.target.value)}
-                  placeholder="输入一段你希望TA记住的事..."
-                  style={{ ...inputStyle, flex: 1 }}
-                />
-                <button onClick={handleAddMemory} style={{ ...btnStyle, width: 'auto' }}>添加</button>
-              </div>
-
-              <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                {memories.length === 0 && <div style={{ color: '#999', textAlign: 'center', marginTop: '50px' }}>暂无记忆，快去添加吧~</div>}
-                
-                {memories.map(m => (
-                  <div key={m.id} style={{
-                    background: '#f5f5f7', padding: '10px', borderRadius: '8px',
-                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '14px'
-                  }}>
-                    <span>{m.content}</span>
-                    <button 
-                      onClick={() => handleDeleteMemory(m.id)}
-                      style={{ color: '#ff3b30', background: 'none', border: 'none', cursor: 'pointer' }}
-                    >删除</button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-};
-
-const inputStyle = {
-  width: '100%', padding: '12px', borderRadius: '10px',
-  border: '1px solid #ddd', outline: 'none', background: '#f9f9f9', fontSize: '14px', boxSizing: 'border-box' as const
-};
-
-const btnStyle = {
-  width: '100%', padding: '12px', borderRadius: '10px', border: 'none',
-  background: '#007AFF', color: 'white', fontWeight: 'bold', cursor: 'pointer', marginTop: '10px'
-};
+Dashboard.Auth = Auth

@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Digital Life Web 2.0
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+这是 Digital Life 的中文 Web 客户端，使用 React、TypeScript、Vite、Socket.IO 与 Three.js。语言模型、语音识别与记忆数据由 [Digital Brain](../Digital_Brain/) 管理。前端只连接本机服务，不需要在浏览器中填写模型密钥。
 
-Currently, two official plugins are available:
+## 本地运行
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+建议使用 Node.js 22.12+ 或 24。先按[项目说明](../README.md)装好 Python 环境。在本目录构建网页。
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+npm ci
+npm run build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+回到项目根目录，激活 Python 环境并运行 `python main.py`。打开 [127.0.0.1:8000](http://127.0.0.1:8000/)。生产页面和 Socket.IO 默认同源，直接双击 HTML 无法建立会话。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+开发时保持后端运行，在本目录运行 `npm run dev`，打开 [localhost:5173](http://localhost:5173/)。Vite 会把 `/socket.io` 代理到 `http://127.0.0.1:8000`。如需切换后端端口，在构建或启动 Vite 前配置 `VITE_API_URL`，例如 `http://127.0.0.1:8001`。请勿把密钥放入以 `VITE_` 开头的变量。
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 试用离线记忆
+
+1. 首页自动进入访客会话。发送「记住我喜欢喝冰美式」，再问「我喜欢喝什么？」。点回复下的记忆引用即可查看原文。
+2. 打开记忆库，添加「我周末常喝拿铁」。点击任意记忆或关系图按钮，可查看相同主题或共同词语连出的最多四条记忆。连线只提示相关性。
+3. 搜索、编辑或删除一条记忆。修改或删除时，直接引用它的对话也会清除。单独清空对话会保留记忆。
+4. 访客刷新、断开或切换账号后会丢失临时数据。希望保留记录时，请先登录或注册。账号会话断开后重新登录可恢复历史。
+
+## 交互与可选能力
+
+- 在伙伴设置中修改昵称、人格和对话模式。访客仅支持离线记忆。登录后可选择后端已配置的本地或云端模型。流式片段仅在当前回复显示，最终以完整消息为准。
+- 开启主动陪伴后，保持对话页可见、输入框为空且空闲 90 秒，伙伴会主动问候。未回复前不会连续催促。
+- 点击麦克风开始录音，再按发送或取消。录音需要后端启用本地语音识别，浏览器需支持 WebM。超过 30 秒会取消。点击相机开启实景背景，视频只在本机显示。
+- 点击回复下的扬声器可用设备上的中文语音朗读。开启自动朗读后，云端模型仅在后端同时启用语音合成时使用云端语音服务，否则使用设备本地语音。
+- 支持 WebGL 2 时按需加载 `public/avatar.vrm`。可拖动改变视角，点击镜头切换景别。无 WebGL 时显示模型内置的缩略头像 `public/portrait.png`，文字对话仍可使用。
+- [紧凑模式](http://127.0.0.1:8000/?compact=1)默认使用静态头像。窗口内容不大于 490 × 670 像素时自动切换，调整窗口尺寸不会重新连接。
+
+## 检查
+
+```sh
+npm run lint
+npm run build
 ```
+
+构建产物位于 `dist/`。VRM 渲染模块独立延迟加载，Vite 可能提示单个分块超过 500 KB。

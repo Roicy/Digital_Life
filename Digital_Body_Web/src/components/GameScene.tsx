@@ -1,62 +1,38 @@
-import React, { Suspense } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, Environment, ContactShadows } from '@react-three/drei';
-import Avatar from './Avatar';
+import { Suspense } from 'react'
+import { Canvas } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import Avatar from './Avatar'
 
-interface GameSceneProps {
-  currentAudioUrl: string | null;
-  currentExpression: string;
-  isThinking: boolean;
+interface Props {
+  expression: string
+  speaking: boolean
+  readLevel: () => number | undefined
+  onReady: () => void
+  onFailure: () => void
+  closeUp: boolean
 }
 
-function Loader() {
+export default function GameScene({ closeUp, onFailure, ...avatar }: Props) {
+  const height = closeUp ? 1.34 : 1.18
   return (
-    <mesh visible position={[0, 0, 0]}>
-      <sphereGeometry args={[1, 16, 16]} />
-      <meshStandardMaterial color="hotpink" transparent opacity={0.5} wireframe />
-    </mesh>
-  );
-}
-
-export const GameScene: React.FC<GameSceneProps> = ({
-  currentAudioUrl,
-  currentExpression,
-  isThinking
-}) => {
-  return (
-    <Canvas
-      shadows
-      camera={{ position: [0, 1.4, 2], fov: 40 }}
-      // --- 核心修改：背景设为透明 ---
-      // 移除 background: '#e0e0e0'，gl={{ alpha: true }} 是默认开启的
-      style={{ background: 'transparent' }} 
-    >
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[5, 5, 5]} intensity={1.5} castShadow />
-
-      {/* AR模式下，建议把 Grid (网格) 去掉，
-         因为它会挡住现实场景，显得很假。
-         我先注释掉它：
-         <Grid ... /> 
-      */}
-
-      <Suspense fallback={<Loader />}>
-        <Avatar 
-          url="/avatar.vrm" 
-          speakAudioUrl={currentAudioUrl} 
-          expression={currentExpression}
-          isThinking={isThinking} 
-        />
-        {/* 地面阴影稍微调淡一点，融合感更好 */}
-        <ContactShadows opacity={0.3} scale={10} blur={2.5} />
+    <Canvas key={String(closeUp)} gl={{ alpha: true, antialias: true }} dpr={[1, 1.6]}
+      onCreated={({ gl }) => {
+        const canvas = gl.domElement
+        // Three releases the previous canvas on lens or layout changes.
+        // Only a context lost on the visible canvas needs a fallback.
+        canvas.addEventListener('webglcontextlost', () => {
+          if (canvas.isConnected) onFailure()
+        }, { once: true })
+      }}
+      camera={{ position: [0, height, closeUp ? .99 : 1.56], fov: 39 }}>
+      <ambientLight intensity={1.3} color="#ffeadd" />
+      <directionalLight position={[3, 5, 5]} color="#fff1e6" intensity={1.4} />
+      <directionalLight position={[-4, 3, -3]} color="#b2ddff" intensity={1.4} />
+      <Suspense fallback={null}>
+        <Avatar {...avatar} />
       </Suspense>
-
-      <OrbitControls target={[0, 1.3, 0]} enablePan={false} />
-      
-      {/* preset="apartment" 会提供环境反射，但不会绘制背景图 
-         (除非设置了 background={true}，这里不要设)
-      */}
-      <Environment preset="apartment" />
+      <OrbitControls target={[0, height, 0]} enablePan={false} enableZoom={false}
+        minPolarAngle={1.35} maxPolarAngle={1.71} minAzimuthAngle={-.85} maxAzimuthAngle={.85} />
     </Canvas>
-  );
-};
+  )
+}

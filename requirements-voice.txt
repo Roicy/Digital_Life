@@ -1,0 +1,7 @@
+-r requirements.txt
+# Optional. ASR additionally requires ffmpeg on PATH.
+edge-tts>=7,<8
+funasr>=1.2
+modelscope
+torch
+torchaudio

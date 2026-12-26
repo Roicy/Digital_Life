@@ -37,3 +37,15 @@ coverage/
 
 *.env
 
+.venv/
+data/
+*.db
+*.db-*
+*.sqlite*
+*.key
+*.pem
+.cache/
+.pytest_cache/
+.env.*
+!.env.example
+release/

@@ -1,166 +1,150 @@
-import React, { useRef, useEffect } from 'react';
-import type { ChatMessage } from '../types';
+import { useEffect, useRef, useState } from 'react'
+import { useRecorder } from '../hooks/useRecorder'
+import { modes, type ChatMessage, type Profile, type SendMessage } from '../types'
+import { Icon } from './Icon'
 
-interface ChatUIProps {
-  messages: ChatMessage[];
-  inputValue: string;
-  setInputValue: (val: string) => void;
-  handleSend: () => void;
-  handleStartRecording: () => void;
-  handleStopRecording: () => void;
-  isRecording: boolean;
-  socketConnected: boolean;
-  isThinking: boolean;
+interface Props {
+  hidden: boolean
+  user?: Profile
+  pending: boolean
+  partial: string
+  messages: ChatMessage[]
+  proactive: boolean
+  toggleProactive: (enabled: boolean) => void
+  readAloud: boolean
+  toggleSpeech: (enabled: boolean) => void
+  settings: () => void
+  report: (message: string) => void
+  visit: (id: number) => void
+  writing: (busy: boolean) => void
+  send: SendMessage
+  speak: (text: string) => void
+  speaking: boolean
+  clear: () => void
+  login: () => void
 }
 
-export const ChatUI: React.FC<ChatUIProps> = ({
-  messages,
-  inputValue,
-  setInputValue,
-  handleSend,
-  handleStartRecording,
-  handleStopRecording,
-  isRecording,
-  socketConnected,
-  isThinking
-}) => {
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
-
-  return (
-    <div style={{
-      // --- 核心修改：改为右侧侧边栏布局 ---
-      position: 'absolute',
-      top: '20px',
-      right: '20px',
-      bottom: '20px', // 上下都留空，形成悬浮感
-      width: '480px', // 固定宽度
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '10px',
-      zIndex: 10,
-      pointerEvents: 'none' // 让点击穿透空白区域（如果需要点后面的3D模型）
-    }}>
-      
-      {/* 1. 消息记录区 */}
-      <div style={{
-        flex: 1, // 自动撑满剩余高度
-        background: 'rgba(255, 255, 255, 0.8)', // 稍微透明一点，更有科技感
-        borderRadius: '20px',
-        padding: '20px',
-        overflowY: 'auto',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.1)',
-        backdropFilter: 'blur(12px)', // 毛玻璃效果
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-        pointerEvents: 'auto' // 恢复点击
-      }}>
-        {messages.length === 0 && (
-          <div style={{ textAlign: 'center', color: '#666', marginTop: '50%', transform: 'translateY(-50%)' }}>
-            🔮 正在连接现实...
-          </div>
-        )}
-
-        {messages.map((msg, i) => (
-          <div key={i} style={{
-            alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start',
-            background: msg.role === 'user' ? '#007AFF' : '#fff',
-            color: msg.role === 'user' ? 'white' : '#333',
-            padding: '10px 14px',
-            borderRadius: '16px',
-            borderBottomRightRadius: msg.role === 'user' ? '2px' : '16px',
-            borderBottomLeftRadius: msg.role === 'server' ? '2px' : '16px',
-            maxWidth: '90%',
-            fontSize: '14px',
-            lineHeight: '1.5',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.05)'
-          }}>
-            {msg.type === 'audio' && msg.audioUrl ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                <span>🎤</span>
-                <audio controls src={msg.audioUrl} style={{ height: '24px', width: '160px' }} />
-              </div>
-            ) : (
-              msg.content
-            )}
-          </div>
-        ))}
-        
-        {isThinking && (
-          <div style={{ alignSelf: 'flex-start', color: '#666', fontSize: '12px', paddingLeft: '4px' }}>
-            💭 思考中...
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </div>
-
-      {/* 2. 底部输入区 */}
-      <div style={{ 
-        display: 'flex', 
-        gap: '8px', 
-        alignItems: 'center',
-        background: 'rgba(255,255,255,0.9)',
-        padding: '10px',
-        borderRadius: '20px',
-        pointerEvents: 'auto',
-        boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-      }}>
-        {/* 语音按钮 (圆形) */}
-        <button
-          onMouseDown={handleStartRecording} onMouseUp={handleStopRecording}
-          onTouchStart={handleStartRecording} onTouchEnd={handleStopRecording}
-          disabled={!socketConnected || isThinking}
-          style={{
-            height: '40px', width: '40px', borderRadius: '50%', border: 'none',
-            background: isRecording ? '#FF3B30' : '#f0f0f0',
-            color: isRecording ? 'white' : '#007AFF',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '18px', flexShrink: 0
-          }}
-        >
-           {isRecording ? '🛑' : '🎤'}
-        </button>
-
-        {/* 输入框 */}
-        <input
-          value={inputValue} onChange={e => setInputValue(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleSend()}
-          style={{ 
-            flex: 1, padding: '10px', borderRadius: '12px', border: 'none', 
-            outline: 'none', background: '#f5f5f7', fontSize: '14px' 
-          }}
-          placeholder={isRecording ? "正在听..." : "说点什么..."} 
-          disabled={isRecording}
-        />
-
-        {/* 发送按钮 (圆形) */}
-        <button
-          onClick={handleSend} disabled={!socketConnected || !inputValue.trim()}
-          style={{ 
-            height: '40px', width: '40px', borderRadius: '50%', border: 'none',
-            background: socketConnected ? '#34C759' : '#ccc',
-            color: 'white', cursor: socketConnected ? 'pointer' : 'not-allowed',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            fontSize: '16px', flexShrink: 0
-          }}
-        >
-          ➤
-        </button>
-      </div>
-      
-      {isRecording && (
-        <div style={{ 
-          position: 'absolute', bottom: '80px', left: '50%', transform: 'translateX(-50%)', 
-          background: 'rgba(0,0,0,0.7)', color: 'white', padding: '6px 12px', 
-          borderRadius: '20px', fontSize: '12px', whiteSpace: 'nowrap' 
-        }}>
-          松开结束
-        </div>
-      )}
+function Welcome({ name, choose, disabled }: { name: string, choose: (text: string) => void, disabled: boolean }) {
+  const h = new Date().getHours()
+  const greeting = h < 6 ? '夜深了' : h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
+  return <div className="welcome">
+    <svg className="plane" viewBox="0 0 190 96" fill="none" aria-hidden="true">
+      <path d="M3 78Q68 94 72 56C74 28 30 46 57 70Q77 87 118 48" stroke="#8cb5ee" strokeWidth="2" strokeLinecap="round" strokeDasharray="4 6"/>
+      <path d="M86 31 179 6l-41 68-14-23-18 8 2-20Z" fill="#478bfa"/>
+      <path d="M86 31 179 6l-68 36z" fill="#89bbff"/>
+      <path d="M110 42 179 6l-56 44-17 9z" fill="#2560ca"/>
+      <path d="m179 6-55 45 14 23z" fill="#679ffa"/>
+      <path d="M49 9q1 10 12 11-11 1-12 11-1-10-11-11Q48 19 49 9m117 52q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7" fill="#ffbe4a"/>
+    </svg>
+    <h1>{greeting}，我是{name}。</h1>
+    <p>告诉我一件想让我记住的事吧。</p>
+    <div className="ideas">
+      <button disabled={disabled} onClick={() => choose('记住我喜欢喝冰美式')}><Icon name="coffee"/>记住我喜欢喝冰美式<Icon name="chevron" size={15}/></button>
+      <button disabled={disabled} onClick={() => choose('你还记得我喜欢什么吗？')}><Icon name="sparkle"/>你还记得我喜欢什么吗？<Icon name="chevron" size={15}/></button>
     </div>
-  );
-};
+  </div>
+}
+
+export function ChatUI(props: Props) {
+  const { user, messages, hidden, pending, proactive, readAloud, send, report, writing } = props
+  const [draft, edit] = useState('')
+  const thread = useRef<HTMLDivElement>(null)
+  const input = useRef<HTMLTextAreaElement>(null)
+  const recorder = useRecorder(data => send('audio', data), report)
+  const recording = recorder.state === 'recording'
+  const busy = recorder.state !== 'idle'
+  const disabled = !user || busy || pending
+  const name = user?.ai_name || '小晴'
+  const latest = messages.at(-1)
+
+  useEffect(() => { writing(busy || !!draft) }, [busy, draft, writing])
+  useEffect(() => {
+    if (!hidden && thread.current) thread.current.scrollTop = thread.current.scrollHeight
+  }, [messages, pending, hidden, props.partial])
+  useEffect(() => {
+    const panel = thread.current
+    if (!panel) return
+    const observer = new ResizeObserver(() => { panel.scrollTop = panel.scrollHeight })
+    observer.observe(panel)
+    return () => observer.disconnect()
+  }, [])
+  useEffect(() => {
+    if (!input.current) return
+    input.current.style.height = 'auto'
+    input.current.style.height = input.current.scrollHeight + 'px'
+  }, [draft, hidden])
+
+  function submit() {
+    if (disabled || !draft.trim()) return
+    send('chat', draft.trim())
+    edit('')
+    input.current?.focus()
+  }
+  return <div className="chat" hidden={hidden}>
+    <div className="row tools">
+      <button onClick={props.settings} className="model">
+        <i className={user ? 'online' : ''}/>{user ? modes[user.mode] : '未连接'}<Icon name="chevron" size={14}/>
+      </button>
+      <div className="utilities">
+        <button className="proactive" role="switch" aria-checked={proactive} disabled={!user}
+          title="对话空闲 90 秒后，伙伴会主动和你聊天"
+          onClick={() => {
+            props.toggleProactive(!proactive)
+            if (!proactive) report('开启后，留在对话页 90 秒不输入，伙伴会主动问候。')
+          }}>主动陪伴<span/></button>
+        <button className="icon" aria-pressed={readAloud} aria-label="自动朗读" title={readAloud ? '关闭自动朗读' : '开启自动朗读'}
+          onClick={() => {
+            props.toggleSpeech(!readAloud)
+            if (!readAloud && user?.tts) report('云端朗读已开启，回复会发送给语音服务。')
+          }}><Icon name={readAloud ? 'sound' : 'mute'}/></button>
+        {messages.length > 0 && <button className="icon" title="清空对话" aria-label="清空对话" disabled={disabled} onClick={props.clear}><Icon name="trash" size={17}/></button>}
+      </div>
+    </div>
+    <div ref={thread} className="thread" role="log" aria-label="对话记录">
+      {!messages.length && !pending && <Welcome name={name} choose={value => send('chat', value)} disabled={disabled}/>}
+      {messages.map((m, i) => <article className={'line ' + m.role} key={i}>
+        {m.role === 'assistant' && <img className="portrait" src="/portrait.png" alt={name}/>}
+        <div className="message">
+          {m.proactive && <small>主动问候</small>}
+          <div className="bubble">{m.content}</div>
+          {m.role === 'assistant' && <div className="trace">
+            <button title={props.speaking ? '停止朗读' : '朗读此条'} aria-label={props.speaking ? '停止朗读' : '朗读此条'}
+              onClick={() => props.speak(m.content)}><Icon name={props.speaking ? 'stop' : 'sound'} size={15}/></button>
+            {m.sources?.map((item, n) => <button key={item.id} title={item.content} onClick={() => props.visit(item.id)}>
+              <Icon name="book" size={14}/>记忆 {n + 1}<span>{item.content}</span></button>)}
+          </div>}
+        </div>
+      </article>)}
+      {pending && (props.partial
+        ? <article className="line assistant" aria-busy="true">
+          <img className="portrait" src="/portrait.png" alt={name}/>
+          <div className="message"><div className="bubble stream">{props.partial}</div></div>
+        </article>
+        : <p className="thinking" role="status">{latest?.role === 'user' ? '正在想…' : '正在听…'}</p>)}
+    </div>
+    {latest?.role === 'assistant' && messages.length === 2 && messages[0].content.includes('冰美式') &&
+      <button className="followup" disabled={disabled} onClick={() => send('chat', '我喜欢喝什么？')}>我喜欢喝什么？<Icon name="chevron" size={15}/></button>}
+    <div className="composer">
+      {recording ? <>
+        <button className="icon" aria-label="取消录音" onClick={recorder.cancel}><Icon name="close"/></button>
+        <span className="recording">录音中，最长 30 秒</span>
+        <button className="primary" onClick={recorder.finish}>发送语音</button>
+      </> : <>
+        <button className="icon" aria-label="语音输入" title="语音输入" disabled={disabled}
+          onClick={() => user?.asr ? recorder.start() : report('语音输入未启用。请在服务端配置语音识别，或使用文字聊天。')}><Icon name="mic" size={21}/></button>
+        <textarea ref={input} rows={1} aria-label="消息" placeholder={busy ? '正在准备语音…' : '和' + name + '说点什么…'}
+          value={draft} disabled={busy} maxLength={2000} onChange={event => edit(event.target.value)}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+              event.preventDefault()
+              submit()
+            }
+          }}/>
+        <button className="send" aria-label="发送" title="发送" onClick={submit} disabled={disabled || !draft.trim()}><Icon name="send" size={22}/></button>
+      </>}
+    </div>
+    <div className="privacy">{!user || user.guest ?
+      <>访客记忆在断开后消失。<button className="link" disabled={!user || pending} onClick={props.login}>登录后保留</button></> :
+      user.mode === 'cloud' ? '当前使用云端模型' : '对话和记忆保存在本地服务中'}</div>
+  </div>
+}
